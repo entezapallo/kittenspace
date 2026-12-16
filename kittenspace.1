@@ -1,0 +1,426 @@
+.TH KITTENSPACE 1 "2026" "kittenspace" "Comandos de Usuario"
+.SH NOMBRE
+kittenspace \- entornos con nombre para kitty (shell + cwd + env), versionados con git
+.SH SINOPSIS
+.B kittenspace
+.B \-\-new
+.RI < name >
+.RB [ \-\-persist ]
+.RB [ \-\-shell
+.IR S ]
+.RB [ \-\-dir
+.IR DIR ]
+.RB [ \-\-env
+.IR K=V ]...
+.br
+.B kittenspace
+.B \-\-new \-\-init\-on
+.IR DIR
+.RB [ \-\-persist ]
+.RB [ \-\-shell
+.IR S ]
+.RB [ \-\-env
+.IR K=V ]...
+.br
+.B kittenspace
+.B \-\-add
+.I ktsp@name
+.B \-\-dir
+.I DIR
+.RB [ \-\-shell
+.IR S ]
+.RB [ \-\-env
+.IR K=V ]...
+.RB [ \-\-tab | \-\-window ]
+.br
+.B kittenspace
+.B \-\-remove
+.I ktsp@name
+.B \-\-dir
+.I DIR
+.br
+.B kittenspace
+.B \-\-goto
+.RI ( ktsp@name | ruta )
+.RB [ \-\-keep ]
+.RB [ \-\-force ]
+.RB [ \-\-last\-snap
+.RB [ \-\-snap
+.IR MATCH ]
+.RB [ \-\-clean ]
+.RB [ \-\-relaunch\-cmds ]]
+.br
+.B kittenspace
+.B \-\-savesnap
+.RI [ ktsp@name ]
+.RB [ \-\-main
+.RB [ \-\-save\-env
+.IR A,B ]
+.RB | \-\-layout ]
+.br
+.B kittenspace
+.B \-\-rollback
+.RI [ ktsp@name ]
+.br
+.B kittenspace
+.B \-\-tuto
+.RI [ ktsp@name ]
+.RB [ \-\-nosave | \-\-commit\-all | \-\-ask ]
+.RB [ \-\-include\-untracked ]
+.RB [ \-\-save\-env
+.IR A,B ]
+.RB [ \-\-close ]
+.br
+.B kittenspace
+.B \-\-kill
+.I ktsp@name
+.RB [ \-\-yes ]
+.br
+.B kittenspace
+.B \-\-rename
+.I ktsp@old
+.I new
+.br
+.B kittenspace
+.B \-\-scrub
+.RI [ ktsp@name | \fB\-\-all\fR ]
+.RB [ \-\-keep\-env
+.IR A,B ]
+.RB [ \-\-dry\-run ]
+.RB [ \-\-yes ]
+.br
+.B kittenspace
+.B \-\-doctor
+.RB [ \-\-fix ]
+.br
+.B kittenspace
+.B \-\-list
+.RB [ \-f | \-\-fzf | \-\-names ]
+.br
+.B kittenspace
+.B \-\-completions
+.RB ( bash | zsh | fish )
+.SH DESCRIPCIÓN
+.B kittenspace
+es un kitten de
+.BR kitty (1)
+que administra "entornos con nombre": cada uno guarda una shell, un
+directorio de trabajo y variables de entorno propias, con historial real de
+versiones respaldado en
+.BR git (1).
+.PP
+Cada kittenspace vive como una
+.B rama huérfana
+en uno de dos repositorios git:
+.RS
+.IP \(bu 2
+.B ~/.local/kittenspaces
+(persistente, disco real) para los creados con
+.BR \-\-persist .
+.IP \(bu 2
+.B ~/.local/tmp-litter/kittenspaces
+(efímero, tmpfs) para el resto: desaparece por completo al reiniciar el
+equipo.
+.RE
+.PP
+Mientras un kittenspace está en uso, existe un
+.I worktree
+"despierto" en
+.BR ~/.local/tmp-litter/kittenspaces-active/<name>/ ,
+con un archivo
+.B metadata.json
+(shell, cwd, env, y las ventanas agregadas con
+.BR \-\-add )
+y, si se guardó, un
+.B snapshot.json
+con el layout completo (tabs y splits).
+.SH ALIAS @
+El mismo binario puede invocarse con distinto nombre vía symlink; el
+commandfile
+.B kittenspace
+rutea según
+.IR argv[0] :
+.RS
+.PD 0
+.IP \fBkittenspace@new\fR
+equivale a \fBkittenspace \-\-new\fR
+.IP \fBkittenspace@add\fR
+equivale a \fBkittenspace \-\-add\fR
+.IP \fBkittenspace@list\fR
+equivale a \fBkittenspace \-\-list\fR
+.IP \fBkittenspace@goto\fR
+equivale a \fBkittenspace \-\-goto\fR
+.PD
+.RE
+.SH REFERENCIA ktsp@
+Los comandos que reciben un kittenspace existente lo identifican con el
+prefijo
+.BR ktsp@ ,
+por ejemplo
+.BR ktsp@miproyecto .
+.B \-\-goto
+también acepta una ruta de archivo suelta en vez de
+.BR ktsp@name .
+.SH COMANDOS
+.TP
+.BR \-\-new " " \fIname\fR|\fB\-\-init\-on\fR " " \fIDIR\fR
+Crea un kittenspace nuevo con una ventana primaria.
+.PP
+El nombre admite solo letras, dígitos, \fB.\fR, \fB_\fR y \fB\-\fR; debe
+empezar con letra o dígito, tener hasta 64 caracteres y no contener \fB..\fR ni
+terminar en \fB.\fR o \fB.lock\fR. Con \fB\-\-init\-on\fR, un basename que no
+cumpla se convierte automáticamente (con un aviso) en un nombre válido.
+.RS
+.TP
+.B \-\-init\-on \fIDIR\fR
+Infiere el nombre del \fIbasename\fR de \fIDIR\fR y usa \fIDIR\fR como
+directorio de trabajo. No se puede combinar con un \fIname\fR explícito ni
+con \fB\-\-dir\fR.
+.TP
+.B \-\-persist
+El kittenspace sobrevive a un reinicio del equipo (vive en el repo
+persistente en disco). Sin este flag, el kittenspace es puramente efímero.
+.TP
+.B \-\-shell \fIS\fR
+Shell a usar (cualquier binario resoluble en \fBPATH\fR). Por defecto,
+\fB$KITTY_SET_SHELL_DEFAULT\fR o \fBbash\fR.
+.TP
+.B \-\-dir \fIDIR\fR
+Directorio de trabajo de la ventana primaria. Por defecto, el directorio
+actual. (\fB\-\-cwd\fR se acepta como alias.)
+.TP
+.B \-\-env \fIK=V\fR
+Variable de entorno a fijar en la ventana primaria. Repetible.
+.RE
+.TP
+.BR \-\-add " " ktsp@name " " \fB\-\-dir\fR " " \fIDIR\fR
+Agrega otra ventana al kittenspace (por ejemplo, una segunda carpeta de un
+mismo proyecto). \fB\-\-goto\fR abrirá esta ventana además de la primaria, con las
+variables de \fB\-\-env\fR propias de esa ventana.
+.RS
+.TP
+.B \-\-tab
+La ventana agregada se abre como una tab nueva en la misma ventana OS (por
+defecto es \fB\-\-window\fR, un split de la tab principal).
+.RE
+.TP
+.BR \-\-remove " " ktsp@name " " \fB\-\-dir\fR " " \fIDIR\fR
+Quita una ventana previamente agregada con \fB\-\-add\fR.
+.TP
+.BR \-\-goto " " ktsp@name | ruta
+Abre el kittenspace en una ventana OS nueva (más las ventanas agregadas con
+\fB\-\-add\fR, ancladas a esa ventana nueva), y cierra la ventana OS actual
+salvo que se use \fB\-\-keep\fR. Todas las ventanas abiertas reciben
+\fBKITTENSPACE_NAME\fR.
+Si el kittenspace estaba dormido (tras \fB\-\-tuto\fR o un reinicio), lo
+revive automáticamente desde su rama.
+.PP
+Es idempotente: si el kittenspace ya tiene ventanas vivas (detectadas por
+\fBKITTENSPACE_NAME\fR), enfoca la existente en vez de abrir otra copia.
+.RS
+.TP
+.B \-\-keep
+No cierra la ventana OS desde la que se invocó.
+.TP
+.B \-\-force
+Abre otra copia aunque ya haya ventanas vivas. No aplica a \fB\-\-last\-snap\fR,
+que siempre recrea el layout.
+.TP
+.B \-\-relaunch\-cmds
+Junto con \fB\-\-last\-snap\fR: relanza también el comando que corría en cada
+ventana al guardar el layout (por defecto solo se abre la shell).
+.TP
+.B \-\-last\-snap
+En vez del estado "main" vivo, recrea el último layout guardado con
+\fB\-\-savesnap \-\-layout\fR (todas las tabs y splits con sus directorios).
+Cada ventana se abre con la shell del kittenspace en su \fIcwd\fR: los
+comandos que corrían (vim, ssh, etc.) \fBno\fR se relanzan salvo con
+\fB\-\-relaunch\-cmds\fR. No restaura la geometría ni el nombre del layout.
+.TP
+.B \-\-snap \fIMATCH\fR
+Junto con \fB\-\-last\-snap\fR: en vez del snapshot más reciente, elige el
+más nuevo cuyo tag contenga la subcadena \fIMATCH\fR.
+.TP
+.B \-\-clean
+Junto con \fB\-\-last\-snap\fR: tras abrir, borra todos los demás tags de
+snapshot de ese kittenspace, dejando solo el que se acaba de usar.
+Irreversible.
+.RE
+.TP
+.BR \-\-savesnap " " ktsp@name
+Guarda el estado actual como una nueva versión (commit + tag).
+.RS
+.TP
+.B \-\-main
+(por defecto) Guarda shell y directorio de trabajo \fBvivos\fR del kittenspace,
+más el pin de commit git de cualquier repo ajeno detectado en ese \fIcwd\fR.
+El estado vivo se lee con \fBkitty @ ls \-\-match env:KITTENSPACE_NAME=<name>\fR,
+así que funciona desde cualquier terminal; si no hay ventanas vivas (y el
+comando no corre dentro del kittenspace) solo se crea el tag sobre la versión
+actual, sin tocar \fBmetadata.json\fR. Tag: \fBimg/<name>/<ts>\fR.
+.TP
+.B \-\-save\-env \fIA,B\fR
+Con \fB\-\-main\fR: guarda además esas variables (y solo esas) del entorno
+vivo. El entorno completo \fBnunca\fR se guarda, para no dejar secretos en el
+repo git.
+.TP
+.B \-\-layout
+Guarda el layout completo de la ventana OS actual: todas las tabs y splits,
+con su \fIcwd\fR, título y línea de comando. Tag: \fBsnap/<name>/<ts>\fR.
+.RE
+.TP
+.BR \-\-rollback " " [ktsp@name]
+Restaura el contenido de \fBmetadata.json\fR desde la imagen \fB\-\-main\fR
+más reciente, como un commit nuevo (no reescribe historia). Si no se da
+\fIname\fR, se infiere de \fB$KITTENSPACE_NAME\fR.
+.TP
+.BR \-\-tuto " " [ktsp@name]
+Duerme el kittenspace: por defecto guarda una imagen \fB\-\-main\fR
+automática y desmonta el worktree activo (la rama y su historial quedan
+intactos).
+.RS
+.TP
+.B \-\-nosave
+Duerme sin guardar nada.
+.TP
+.B \-\-commit\-all
+Antes de dormir, detecta repos git \fBajenos\fR (no el propio de
+kittenspace) con cambios sin commitear en los \fIcwd\fR de las ventanas del
+kittenspace (vivas y registradas con \fB\-\-add\fR), y los comitea
+automáticamente \fBsolo archivos ya trackeados\fR (\fBgit add \-u\fR). Pide confirmación
+.B y/N
+una sola vez, listando qué repos va a tocar, antes de ejecutar nada.
+.TP
+.B \-\-ask
+Igual detección que \fB\-\-commit\-all\fR, pero por cada repo dirty muestra
+un menú: \fB1) save\-dirty\fR (comitear), \fB2) save\-and\-delete\fR
+(\fBgit stash\fR: guarda el diff de los archivos trackeados y los limpia), \fB3) cancel\fR
+(no tocar ese repo).
+.TP
+.B \-\-include\-untracked
+Con \fB\-\-commit\-all\fR/\fB\-\-ask\fR: incluye también archivos untracked
+(\fBgit add \-A\fR al comitear, \fBgit stash \-u\fR al guardar). Cuidado con
+archivos como \fB.env\fR o claves.
+.TP
+.B \-\-save\-env \fIA,B\fR
+Igual que en \fB\-\-savesnap \-\-main\fR, para la imagen automática.
+.TP
+.B \-\-close
+Como último paso, cierra también las ventanas vivas del kittenspace (la desde
+la que se invoca el comando, al final). Sin este flag, \fB\-\-tuto\fR solo
+desmonta el worktree y las ventanas siguen abiertas.
+.RE
+.TP
+.BR \-\-kill " " ktsp@name
+Borra el kittenspace por completo: la rama, sus tags de imagen y snapshot, el
+worktree activo si lo hay, y corre \fBgit gc \-\-prune=now\fR en el repo
+correspondiente. Irreversible: muestra qué se va a borrar y pide confirmación
+\fBy/N\fR. No cierra las ventanas vivas.
+.RS
+.TP
+.BR \-y ", " \-\-yes
+No pedir confirmación (obligatorio si no hay terminal interactiva).
+.RE
+.TP
+.BR \-\-rename " " ktsp@old " " new
+Renombra el kittenspace: la rama, los tags \fBimg/\fR y \fBsnap/\fR y, si está
+despierto, su worktree activo. El nombre nuevo sigue las mismas reglas que en
+\fB\-\-new\fR. Las ventanas vivas conservan \fBKITTENSPACE_NAME\fR con el nombre
+viejo: hay que cerrarlas y volver con \fB\-\-goto\fR.
+.TP
+.BR \-\-scrub " " [ktsp@name|\-\-all]
+Elimina del historial el \fBenv no declarado\fR: versiones anteriores guardaban
+el entorno completo en \fBmetadata.json\fR (con posibles secretos). Se conservan
+solo las claves declaradas al crear el kittenspace (primer commit) más las de
+\fB\-\-keep\-env\fR. \fBReescribe la historia de la rama\fR (conserva autor,
+fechas y mensajes, y reubica los tags) y ejecuta \fBgit gc \-\-prune=now\fR.
+Irreversible; pide confirmación. Nunca muestra valores, solo nombres de claves.
+.RS
+.TP
+.B \-\-all
+Todos los kittenspaces.
+.TP
+.B \-\-keep\-env \fIA,B\fR
+Claves adicionales a conservar.
+.TP
+.B \-\-dry\-run
+Solo informa qué se eliminaría.
+.TP
+.BR \-y ", " \-\-yes
+No pedir confirmación.
+.RE
+.TP
+.BR \-\-doctor " " [\-\-fix]
+Diagnostica: versión de git, kitty y control remoto, estado y espacio del
+tmpfs, worktrees fantasma o huérfanos, nombres de rama inválidos e historial
+con env no declarado. Termina con código 1 si hay errores. \fB\-\-fix\fR poda los
+worktrees fantasma.
+.TP
+.BR \-\-completions " " bash|zsh|fish
+Imprime el script de completions (comandos, opciones y nombres \fBktsp@\fR).
+Ej.: \fBeval "$(kittenspace --completions bash)"\fR.
+.TP
+.B \-\-list
+Lista todos los kittenspaces conocidos (persistentes y efímeros), con su
+estado (despierto/dormido), cantidad de ventanas vivas, repos ajenos con
+cambios sin commitear (\fBdirty=N/M\fR), shell y \fIcwd\fR; al final muestra el
+uso del tmpfs si está montado.
+.RS
+.TP
+.BR \-f ", " \-\-fzf
+En vez de listar, abre un selector interactivo vía
+.BR fzf (1)
+y hace \fB\-\-goto\fR al elegido.
+.TP
+.B \-\-names
+Solo los nombres, uno por línea (para scripts y completions).
+.RE
+.SH VARIABLES DE ENTORNO
+.TP
+.B KITTENSPACE_NAME
+Inyectada automáticamente por \fB\-\-goto\fR en \fBtodas\fR las ventanas que
+abre (primaria, agregadas y layout restaurado). Identifica a qué kittenspace
+pertenece el pane actual, y permite localizar sus ventanas vivas; varios subcomandos la
+usan para inferir el \fIname\fR cuando no se pasa \fIktsp@name\fR
+explícito.
+.TP
+.B KITTY_SET_SHELL_DEFAULT
+Shell por defecto usada por \fB\-\-new\fR cuando no se pasa \fB\-\-shell\fR.
+También la usa
+.BR set-shell (1)
+como base del sistema \fBwindow/session\fR (ver esa página).
+.SH REQUISITOS
+Necesita
+.BR git (1)
+\(>= 2.42 (por \fBgit worktree add \-\-orphan\fR),
+.BR kitty (1)
+con \fBallow_remote_control yes\fR, y opcionalmente
+.BR fzf (1)
+para \fB\-\-list \-f\fR.
+.SH ARCHIVOS
+.TP
+.I ~/.local/kittenspaces/
+Repositorio git persistente (kittenspaces creados con \fB\-\-persist\fR).
+.TP
+.I ~/.local/tmp-litter/kittenspaces/
+Repositorio git efímero (tmpfs, 64M por defecto; requiere ese punto de montaje configurado,
+ver
+.BR config-kitten-shell.sh ).
+.TP
+.I ~/.local/tmp-litter/kittenspaces-active/<name>/
+Worktree activo/despierto de un kittenspace.
+.SH CONCURRENCIA
+Los comandos que modifican un kittenspace (\fB\-\-new\fR, \fB\-\-add\fR,
+\fB\-\-remove\fR, \fB\-\-goto\fR al revivirlo, \fB\-\-savesnap\fR,
+\fB\-\-rollback\fR, \fB\-\-tuto\fR, \fB\-\-kill\fR, \fB\-\-rename\fR y
+\fB\-\-scrub\fR) toman un lock exclusivo por kittenspace
+(\fIflock\fR sobre \fB~/.local/tmp-litter/kittenspaces\-locks/<name>.lock\fR).
+Dos comandos simultáneos sobre el mismo kittenspace se serializan; si el lock
+sigue ocupado tras 10 segundos, el segundo falla con un mensaje claro. Los
+prompts interactivos (\fB\-\-ask\fR, confirmaciones) se hacen \fBfuera\fR del
+lock. Kittenspaces distintos no se bloquean entre sí.
+.SH VER TAMBIÉN
+.BR set-shell (1),
+.BR kitty (1),
+.BR git (1),
+.BR git-worktree (1)
