@@ -1,4 +1,4 @@
-# 🐱 kittenspace <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Kisa.svg/330px-Kisa.svg.png" alt="kittenspace" height="200" align="right">
+# 🐱 kittenspace <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Kisa.svg/330px-Kisa.svg.png" alt="kittenspace" width="200" align="right">
 
 ```
   /\_/\    ¡miau! soy tu espacio de trabajo.
