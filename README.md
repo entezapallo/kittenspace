@@ -24,10 +24,6 @@ kittenspace --savesnap ktsp@tesis --layout    # 📸 foto de cómo tenés las ve
 kittenspace --tuto ktsp@tesis --close         # 😴 siesta (y cierra las ventanas)
 ```
 
-> 🚧 **Estado:** el gatito ya tiene todas las garras, pero le falta pasar el
-> **testing**. Se probó con un `kitty` simulado; falta validarlo en un kitty
-> real (ver [Limitaciones conocidas](#-limitaciones-conocidas)).
-
 ## 🐟 Qué necesita para vivir
 
 - **kitty** con `allow_remote_control yes` en `kitty.conf` (kittenspace maneja las ventanas con `kitty @`).
